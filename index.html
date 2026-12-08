@@ -1,75 +1,135 @@
 
+
 <!DOCTYPE html>
+
 <html lang="es">
+
 <head>
+
 <meta charset="UTF-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
 <title>THE MIKA EXPEDITION</title>
+
 <style>
+
 *{box-sizing:border-box}
+
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02030a;color:white;font-family:Arial,sans-serif}
+
 canvas{display:block;touch-action:none}
+
 #loading,#intro,#error{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:25px}
+
 #loading{z-index:20;background:#02030a;color:#b8c8ff;letter-spacing:3px;font-size:12px}
+
 #intro{z-index:10;background:radial-gradient(ellipse,#172044,#070a19 55%,#02030a)}
+
 #intro>div,#error>div{max-width:600px}
+
 .eyebrow{letter-spacing:5px;font-size:10px;color:#a9b9ff}
+
 h1{font-size:clamp(34px,9vw,68px);letter-spacing:5px;font-weight:300;margin:22px 0 12px}
+
 .subtitle{color:#b7c1e9;letter-spacing:2px;font-size:12px;line-height:2}
+
 button{border:1px solid #8da5ff;background:#111a35;color:white;padding:14px 22px;border-radius:30px;letter-spacing:2px;font-size:11px;margin-top:20px}
+
 #hud{position:fixed;top:0;left:0;right:0;padding:18px;pointer-events:none;display:flex;justify-content:space-between;z-index:3}
+
 .brand{font-size:10px;letter-spacing:3px;color:#c6d2ff}
+
 .progress{font-size:11px;color:#d4dcff;text-align:right}
+
 #hint{position:fixed;bottom:20px;left:0;right:0;text-align:center;color:#aab5db;font-size:10px;letter-spacing:2px;pointer-events:none;z-index:3}
+
 #panel{position:fixed;bottom:55px;left:50%;transform:translateX(-50%);width:min(90%,420px);padding:20px;background:rgba(7,12,30,.94);border:1px solid rgba(155,180,255,.35);border-radius:18px;backdrop-filter:blur(16px);z-index:5;display:none}
+
 #panel h2{font-size:19px;font-weight:400;margin:0 0 8px}
+
 #panel p{font-size:12px;color:#bdc8e8;line-height:1.65;margin:0}
+
 #panel .small{font-size:9px;color:#8fa5e7;letter-spacing:2px;margin-bottom:10px}
+
 #close{position:absolute;right:14px;top:5px;border:0;background:none;padding:8px;margin:0;font-size:19px}
+
 #reset{position:fixed;right:15px;bottom:16px;z-index:4;margin:0;padding:9px 13px;font-size:9px;background:#0a1025;border-color:#364778}
+
 #error{z-index:30;background:#090b18;color:white}
+
 #error p{font-size:13px;line-height:1.7;color:#c5cbea}
+
 </style>
+
 </head>
+
 <body>
 
 <div id="loading">PREPARANDO EL UNIVERSO...</div>
 
 <div id="intro">
+
  <div>
+
   <div class="eyebrow">A JOURNEY BEYOND THE STARS</div>
+
   <h1>THE MIKA<br>EXPEDITION</h1>
+
   <div class="subtitle">A universe designed by someone who loves you.</div>
+
   <button id="start">COMENZAR EXPLORACIÓN</button>
+
  </div>
+
 </div>
 
 <div id="hud">
+
  <div class="brand">THE MIKA EXPEDITION</div>
+
  <div class="progress" id="progress">DESCUBRIMIENTOS<br>0 / 0</div>
+
 </div>
+
 <div id="hint">ARRASTRA PARA EXPLORAR · ACERCA PARA DESCUBRIR</div>
+
 <button id="reset">REINICIAR VISTA</button>
 
 <div id="panel">
+
  <button id="close">×</button>
+
  <div class="small" id="kind">DESTINO</div>
+
  <h2 id="name"></h2>
+
  <p id="description"></p>
+
  <button id="approach">ACERCARME</button>
+
 </div>
 
 <script type="importmap">
+
 {
+
  "imports":{
+
   "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+
  }
+
 }
+
 </script>
 
 <script type="module">
+
 import * as THREE from "three";
+
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 
 const loading=document.getElementById("loading");
@@ -77,549 +137,1005 @@ const loading=document.getElementById("loading");
 try {
 
 const scene=new THREE.Scene();
+
 scene.background=new THREE.Color(0x02030a);
+
 scene.fog=new THREE.FogExp2(0x02030a,.00045);
 
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1600);
+
 camera.position.set(0,8,105);
 
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+
 renderer.setSize(innerWidth,innerHeight);
+
 renderer.outputColorSpace=THREE.SRGBColorSpace;
+
 document.body.appendChild(renderer.domElement);
 
 const controls=new OrbitControls(camera,renderer.domElement);
+
 controls.enableDamping=true;
+
 controls.dampingFactor=.055;
+
 controls.enablePan=true;
+
 controls.minDistance=5;
+
 controls.maxDistance=180;
+
 controls.rotateSpeed=.55;
+
 controls.zoomSpeed=.8;
 
 scene.add(new THREE.AmbientLight(0x8996c9,1.2));
+
 const light=new THREE.PointLight(0xffffff,2.2,500);
+
 light.position.set(0,20,55);
+
 scene.add(light);
 
 const clock=new THREE.Clock();
+
 const raycaster=new THREE.Raycaster();
+
 const pointer=new THREE.Vector2();
+
 const objects=[];
+
 const animated=[];
+
 let selected=null;
+
 let earth=null;
+
 let earthUnlocked=false;
+
 let moving=false;
+
 let targetPosition=null;
+
 let targetLook=null;
 
 let discovered=new Set();
+
 try {
+
  discovered=new Set(JSON.parse(localStorage.getItem("mika-discoveries")||"[]"));
+
 } catch(e) {
+
  discovered=new Set();
+
 }
 
 function random(a,b){return a+Math.random()*(b-a)}
 
 function colorCSS(c){
+
  if(c instanceof THREE.Color)return "#"+c.getHexString();
+
  if(typeof c==="number")return "#"+c.toString(16).padStart(6,"0");
+
  return c;
+
 }
 
 function makeGlow(color,size=256){
+
  color=colorCSS(color);
+
  const c=document.createElement("canvas");
+
  c.width=c.height=size;
+
  const x=c.getContext("2d");
+
  const g=x.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+
  g.addColorStop(0,color);
+
  g.addColorStop(.18,color);
+
  g.addColorStop(.48,"rgba(255,255,255,.12)");
+
  g.addColorStop(1,"rgba(0,0,0,0)");
+
  x.fillStyle=g;
+
  x.fillRect(0,0,size,size);
+
  const t=new THREE.CanvasTexture(c);
+
  t.colorSpace=THREE.SRGBColorSpace;
+
  return t;
+
 }
 
 function addGlow(parent,color,size,opacity=.8){
+
  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({
+
   map:makeGlow(color),transparent:true,depthWrite:false,
+
   blending:THREE.AdditiveBlending,opacity
+
  }));
+
  sprite.scale.set(size,size,1);
+
  parent.add(sprite);
+
  return sprite;
+
 }
 
 function register(obj,data){
+
  obj.userData={...data};
+
  objects.push(obj);
+
  scene.add(obj);
+
  return obj;
+
 }
 
 function saveProgress(){
+
  localStorage.setItem("mika-discoveries",JSON.stringify([...discovered]));
+
  updateProgress();
+
 }
 
 function updateProgress(){
+
  const total=objects.filter(o=>o.userData.id!=="earth").length;
+
  document.getElementById("progress").innerHTML=
+
  `DESCUBRIMIENTOS<br>${Math.min(discovered.size,total)} / ${total}`;
+
  if(discovered.size>=total&&!earthUnlocked)unlockEarth();
+
 }
 
 function makeStars(){
+
  const layers=[
+
   {n:3800,r:480,s:.65},
+
   {n:1500,r:260,s:1.1},
+
   {n:550,r:150,s:1.6}
+
  ];
+
  for(const layer of layers){
+
   const positions=new Float32Array(layer.n*3);
+
   const colors=new Float32Array(layer.n*3);
+
   for(let i=0;i<layer.n;i++){
+
    const v=new THREE.Vector3(random(-1,1),random(-1,1),random(-1,1))
+
     .normalize().multiplyScalar(random(35,layer.r));
+
    positions.set([v.x,v.y,v.z],i*3);
+
    const col=new THREE.Color().setHSL(random(.52,.68),random(.1,.55),random(.65,1));
+
    colors.set([col.r,col.g,col.b],i*3);
+
   }
+
   const geo=new THREE.BufferGeometry();
+
   geo.setAttribute("position",new THREE.BufferAttribute(positions,3));
+
   geo.setAttribute("color",new THREE.BufferAttribute(colors,3));
+
   scene.add(new THREE.Points(geo,new THREE.PointsMaterial({
+
    size:layer.s,vertexColors:true,transparent:true,opacity:.9
+
   })));
+
  }
+
 }
+
 makeStars();
 
 function makePlanetTexture(base,land,seed=1){
+
  const c=document.createElement("canvas");
+
  c.width=1024;c.height=512;
+
  const ctx=c.getContext("2d");
+
  ctx.fillStyle=base;
+
  ctx.fillRect(0,0,1024,512);
+
  let n=seed*97;
+
  function rnd(){n=(n*9301+49297)%233280;return n/233280}
+
  for(let i=0;i<220;i++){
+
   const x=rnd()*1024,y=rnd()*512;
+
   ctx.globalAlpha=random(.08,.45);
+
   ctx.fillStyle=land;
+
   ctx.beginPath();
+
   ctx.ellipse(x,y,random(12,100),random(4,32),rnd()*3,0,Math.PI*2);
+
   ctx.fill();
+
  }
+
  ctx.globalAlpha=1;
+
  for(let i=0;i<1800;i++){
+
   ctx.fillStyle=`rgba(255,255,255,${rnd()*.12})`;
+
   ctx.fillRect(rnd()*1024,rnd()*512,random(1,4),random(1,2));
+
  }
+
  return new THREE.CanvasTexture(c);
+
 }
 
 function createGalaxy(name,desc,pos,color,arms=3,size=11,id=name){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  group.add(new THREE.Mesh(new THREE.SphereGeometry(size*.12,32,32),
+
   new THREE.MeshBasicMaterial({color:0xffe4b0})));
+
  addGlow(group,color,size*1.9,.65);
+
  const disk=new THREE.Group();
+
  group.add(disk);
+
  const count=4200;
+
  const positions=new Float32Array(count*3);
+
  const colors=new Float32Array(count*3);
+
  for(let i=0;i<count;i++){
+
   const arm=i%arms;
+
   const radius=Math.pow(Math.random(),.62)*size;
+
   const angle=arm*Math.PI*2/arms+radius*.75+random(-.22,.22);
+
   positions[i*3]=Math.cos(angle)*radius+random(-.35,.35);
+
   positions[i*3+1]=Math.sin(angle)*radius*.42+random(-.22,.22);
+
   positions[i*3+2]=random(-.6,.6)*(1-radius/size);
+
   const col=new THREE.Color().setHSL(random(.52,.82),random(.55,1),random(.45,.8));
+
   colors.set([col.r,col.g,col.b],i*3);
+
  }
+
  const geo=new THREE.BufferGeometry();
+
  geo.setAttribute("position",new THREE.BufferAttribute(positions,3));
+
  geo.setAttribute("color",new THREE.BufferAttribute(colors,3));
+
  disk.add(new THREE.Points(geo,new THREE.PointsMaterial({
+
   size:.24,vertexColors:true,transparent:true,opacity:.95,depthWrite:false
+
  })));
+
  const outer=new THREE.Mesh(new THREE.TorusGeometry(size*.72,.035,5,120),
+
   new THREE.MeshBasicMaterial({color,transparent:true,opacity:.24}));
+
  outer.rotation.x=.35;
+
  disk.add(outer);
+
  group.rotation.set(random(-.3,.3),random(-.5,.5),random(-.3,.3));
+
  animated.push({type:"galaxy",obj:disk});
+
  register(group,{id,name,kind:"GALAXIA",description:desc});
+
  return group;
+
 }
 
 function createNebula(name,desc,pos,color,id=name){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  for(let i=0;i<12;i++){
+
   const s=new THREE.Sprite(new THREE.SpriteMaterial({
+
    map:makeGlow(color),transparent:true,opacity:random(.12,.32),
+
    depthWrite:false,blending:THREE.AdditiveBlending
+
   }));
+
   const size=random(9,19);
+
   s.scale.set(size*random(1,1.8),size,1);
+
   s.position.set(random(-4,4),random(-3,3),random(-2,2));
+
   group.add(s);
+
   animated.push({type:"cloud",obj:s,base:s.position.clone(),phase:random(0,6)});
+
  }
+
  const p=[];
+
  for(let i=0;i<500;i++)p.push(random(-7,7),random(-4,4),random(-2,2));
+
  const geo=new THREE.BufferGeometry();
+
  geo.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+
  group.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xffffff,size:.12})));
+
  register(group,{id,name,kind:"NEBULOSA",description:desc});
+
  return group;
+
 }
 
 function createStar(name,desc,pos,color,size=2,id=name){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  const sphere=new THREE.Mesh(new THREE.SphereGeometry(size,40,40),
+
   new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.1}));
+
  group.add(sphere);
+
  addGlow(group,new THREE.Color(color),size*5,.8);
+
  const flare=new THREE.Mesh(new THREE.TorusGeometry(size*1.6,.035,6,90),
+
   new THREE.MeshBasicMaterial({color:0xffe8bd,transparent:true,opacity:.6}));
+
  flare.rotation.x=Math.PI/2;
+
  group.add(flare);
+
  animated.push({type:"star",obj:sphere,phase:random(0,6),flare});
+
  register(group,{id,name,kind:"ESTRELLA",description:desc});
+
 }
 
 function createBlackHole(pos){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  group.add(new THREE.Mesh(new THREE.SphereGeometry(2.2,48,48),
+
   new THREE.MeshBasicMaterial({color:0x000000})));
+
  const disk=new THREE.Mesh(new THREE.TorusGeometry(4.3,.8,20,120),
+
   new THREE.MeshBasicMaterial({color:0xff8b43,transparent:true,opacity:.8}));
+
  disk.rotation.x=.3;
+
  group.add(disk);
+
  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.65,.09,10,120),
+
   new THREE.MeshBasicMaterial({color:0xffffff}));
+
  ring.rotation.x=.3;
+
  group.add(ring);
+
  addGlow(group,"rgba(255,100,35,.8)",16,.6);
+
  animated.push({type:"blackhole",obj:disk,ring});
+
  register(group,{id:"sagittarius",name:"Sagittarius A*",kind:"AGUJERO NEGRO",
+
  description:"El agujero negro supermasivo situado en el centro de nuestra galaxia, la Vía Láctea. Su gravedad es tan intensa que ni siquiera la luz puede escapar de su horizonte de sucesos."});
+
 }
 
 function createSupernova(pos){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  const shell=new THREE.Mesh(new THREE.SphereGeometry(5,40,40),
+
   new THREE.MeshBasicMaterial({color:0xff8cba,wireframe:true,transparent:true,opacity:.22}));
+
  group.add(shell);
+
  addGlow(group,"rgba(255,90,140,.8)",15,.7);
+
  const ring=new THREE.Mesh(new THREE.TorusGeometry(6,.08,8,100),
+
   new THREE.MeshBasicMaterial({color:0xffc5dc,transparent:true,opacity:.7}));
+
  group.add(ring);
+
  ring.rotation.x=1;
+
  animated.push({type:"supernova",obj:shell,ring});
+
  register(group,{id:"crab",name:"Nebulosa del Cangrejo",kind:"REMANENTE DE SUPERNOVA",
+
  description:"Los restos de una estrella que explotó y cuya luz fue observada en el año 1054. En su centro permanece un púlsar que gira rápidamente."});
+
 }
 
 function createPulsar(pos){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  group.add(new THREE.Mesh(new THREE.SphereGeometry(1.1,32,32),
+
   new THREE.MeshBasicMaterial({color:0x9deaff})));
+
  addGlow(group,"rgba(80,180,255,.9)",8,.9);
+
  const beamMat=new THREE.MeshBasicMaterial({color:0x59cfff,transparent:true,opacity:.24,side:THREE.DoubleSide});
+
  const beam1=new THREE.Mesh(new THREE.ConeGeometry(1.1,16,24,1,true),beamMat);
+
  beam1.position.y=9;
+
  group.add(beam1);
+
  const beam2=beam1.clone();
+
  beam2.rotation.z=Math.PI;
+
  beam2.position.y=-9;
+
  group.add(beam2);
+
  animated.push({type:"pulsar",obj:group,beam1,beam2});
+
  register(group,{id:"vela",name:"Púlsar de Vela",kind:"PÚLSAR",
+
  description:"Una estrella de neutrones nacida de una explosión estelar. Gira rápidamente y emite radiación en haces que barren el espacio."});
+
 }
 
 function createComet(pos){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  group.add(new THREE.Mesh(new THREE.SphereGeometry(.8,24,24),
+
   new THREE.MeshStandardMaterial({color:0xb9d9e9,emissive:0x365b83,emissiveIntensity:.6})));
+
  const tail=new THREE.Mesh(new THREE.ConeGeometry(1.2,12,20,1,true),
+
   new THREE.MeshBasicMaterial({color:0x72baff,transparent:true,opacity:.28,side:THREE.DoubleSide}));
+
  tail.rotation.z=Math.PI/2;
+
  tail.position.x=-6;
+
  group.add(tail);
+
  addGlow(group,"rgba(150,210,255,.9)",4,.7);
+
  animated.push({type:"comet",obj:group,tail});
+
  register(group,{id:"halley",name:"Cometa Halley",kind:"COMETA",
+
  description:"Uno de los cometas más famosos. Regresa a las cercanías del Sol aproximadamente cada 75 a 76 años."});
+
 }
 
 function createCluster(name,desc,pos,color,id){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  const p=[],cols=[];
+
  for(let i=0;i<850;i++){
+
   const v=new THREE.Vector3(random(-5,5),random(-5,5),random(-5,5));
+
   v.multiplyScalar(Math.random());
+
   p.push(v.x,v.y,v.z);
+
   const c=new THREE.Color(color).lerp(new THREE.Color(0xffffff),Math.random()*.7);
+
   cols.push(c.r,c.g,c.b);
+
  }
+
  const geo=new THREE.BufferGeometry();
+
  geo.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+
  geo.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));
+
  group.add(new THREE.Points(geo,new THREE.PointsMaterial({size:.3,vertexColors:true,transparent:true,opacity:.95})));
+
  addGlow(group,new THREE.Color(color),13,.25);
+
  register(group,{id,name,kind:"CÚMULO ESTELAR",description:desc});
+
  animated.push({type:"cluster",obj:group});
+
 }
 
 function createExoplanet(name,desc,pos,base,land,seed,id){
+
  const group=new THREE.Group();
+
  group.position.set(...pos);
+
  const texture=makePlanetTexture(base,land,seed);
+
  const sphere=new THREE.Mesh(new THREE.SphereGeometry(2.5,48,48),
+
   new THREE.MeshStandardMaterial({map:texture,roughness:.88}));
+
  group.add(sphere);
+
  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(2.62,40,40),
+
   new THREE.MeshBasicMaterial({color:land,transparent:true,opacity:.13,side:THREE.BackSide}));
+
  group.add(atmosphere);
+
  addGlow(group,land,7,.16);
+
  animated.push({type:"planet",obj:sphere,atmosphere});
+
  register(group,{id,name,kind:"EXOPLANETA REAL",description:desc});
+
 }
 
 createGalaxy("Galaxia de Andrómeda","La galaxia espiral grande más cercana a la Vía Láctea. Contiene cientos de miles de millones de estrellas.",[-30,13,-15],0x8c9fff,3,12,"andromeda");
+
 createGalaxy("Galaxia del Remolino","Una galaxia espiral conocida por sus brazos bien definidos y su interacción con una galaxia compañera.",[0,19,-22],0xff9acb,2,10,"whirlpool");
+
 createGalaxy("Galaxia del Sombrero","Una galaxia con un núcleo brillante y un prominente anillo de polvo.",[31,11,-18],0xffc58d,2,10,"sombrero");
+
 createGalaxy("Galaxia del Triángulo","Una galaxia espiral del Grupo Local, vecina de Andrómeda y de la Vía Láctea.",[-31,-13,-25],0x86e1ff,3,9,"triangulum");
+
 createGalaxy("Galaxia del Molinete","Una enorme galaxia espiral con regiones de formación estelar repartidas por sus brazos.",[30,-14,-25],0xb69aff,4,10,"pinwheel");
 
 createNebula("Nebulosa de Orión","Una región de formación estelar donde nacen nuevas estrellas.",[-5,1,-8],"rgba(100,130,255,.8)","orion");
+
 createNebula("Nebulosa del Águila","Famosa por los Pilares de la Creación, enormes estructuras de gas y polvo.",[-46,1,-20],"rgba(255,120,170,.8)","eagle");
+
 createNebula("Nebulosa de Carina","Una región inmensa y activa de formación estelar.",[45,0,-22],"rgba(255,145,100,.8)","carina");
+
 createNebula("Nebulosa de la Laguna","Una nube interestelar donde se forman estrellas.",[-45,-27,-28],"rgba(190,100,255,.8)","lagoon");
+
 createNebula("Nebulosa de la Hélice","Una nebulosa planetaria formada por las capas exteriores expulsadas por una estrella.",[46,-27,-28],"rgba(90,220,210,.8)","helix");
 
 createBlackHole([0,-27,-8]);
+
 createSupernova([-15,-29,-25]);
+
 createPulsar([15,-30,-23]);
+
 createComet([0,38,-15]);
 
 createCluster("Las Pléyades","Un cúmulo abierto de estrellas jóvenes y calientes.",[-52,27,-30],0x8bcaff,"pleiades");
+
 createCluster("Omega Centauri","Uno de los cúmulos globulares más masivos y brillantes de la Vía Láctea.",[52,27,-30],0xffd59b,"omega");
+
 createCluster("Cúmulo de Hércules M13","Un espectacular cúmulo globular que contiene cientos de miles de estrellas.",[0,-47,-35],0xbcaaff,"m13");
 
 createStar("Sirio","La estrella más brillante del cielo nocturno terrestre. Es un sistema estelar binario.",[-18,43,-12],0xb8d9ff,2.1);
+
 createStar("Betelgeuse","Una supergigante roja en la constelación de Orión.",[18,43,-12],0xff795c,2.8);
+
 createStar("Rigel","Una estrella supergigante azul situada en Orión.",[-38,43,-20],0x8bbcff,2);
+
 createStar("Vega","Una estrella brillante de la constelación de Lyra.",[38,43,-20],0xb7d6ff,1.9);
+
 createStar("Proxima Centauri","La estrella más cercana al Sol. Es una enana roja.",[0,51,-25],0xff806b,1.6);
+
 createStar("UY Scuti","Una estrella supergigante roja famosa por su tamaño extraordinario estimado.",[-55,-45,-30],0xff8b5e,2.5);
+
 createStar("Sirio B","Una enana blanca, remanente compacto de una estrella.",[55,-45,-30],0xd8edff,1.2);
 
 const planets=[
+
 ["Proxima Centauri b","Un exoplaneta confirmado que orbita la estrella más cercana al Sol. Su superficie y atmósfera aún se investigan.",-42,-3,"#9c654b","#d5a17b"],
+
 ["TRAPPIST-1 e","Un mundo rocoso del sistema TRAPPIST-1.",-34,-8,"#665b55","#b6a99b"],
+
 ["TRAPPIST-1 f","Un planeta del sistema TRAPPIST-1, más alejado de su estrella que TRAPPIST-1 e.",-26,-12,"#5b6878","#9db6c9"],
+
 ["TRAPPIST-1 g","Otro de los mundos del compacto sistema TRAPPIST-1.",-18,-16,"#76634f","#c6a57e"],
+
 ["Kepler-186 f","Uno de los primeros planetas de tamaño parecido a la Tierra descubiertos en la zona habitable de otra estrella.",-10,-20,"#496b59","#91aa76"],
+
 ["Kepler-22 b","Un planeta situado en la zona habitable de su estrella. Su composición real no se conoce con certeza.",-2,-24,"#4b8194","#a2c6c8"],
+
 ["55 Cancri e","Un planeta rocoso extremadamente caliente que orbita muy cerca de su estrella.",6,-20,"#9e4d3e","#ed9b62"],
+
 ["HD 209458 b","Un gigante gaseoso caliente, conocido por ser uno de los primeros exoplanetas observados en tránsito.",14,-16,"#8b704f","#d6b17b"],
+
 ["WASP-39 b","Un gigante gaseoso cuya atmósfera ha sido estudiada con el telescopio James Webb.",22,-12,"#b18b65","#e1c59b"],
+
 ["K2-18 b","Un planeta sub-Neptuno cuya atmósfera ha despertado interés científico.",30,-8,"#4b7d82","#8fc7c4"],
+
 ["LHS 1140 b","Un planeta rocoso o rico en agua que es objeto de investigación.",38,-3,"#426b87","#85b6c7"],
+
 ["TOI-700 d","Un planeta de tamaño terrestre en la zona habitable de su estrella.",-38,-35,"#587c62","#a6c28d"],
+
 ["TOI-700 e","Un mundo rocoso del sistema TOI-700.",-25,-39,"#786c58","#c4b28b"],
+
 ["Kepler-16 b","Un planeta que orbita dos estrellas.",25,-39,"#8b745c","#d1b48b"],
+
 ["PSR B1257+12 c","Un planeta de un sistema que orbita un púlsar.",40,-35,"#594b6e","#a997c6"]
+
 ];
 
 planets.forEach((p,i)=>createExoplanet(p[0],p[1],[p[2],p[3],-4],p[4],p[5],i+3,"exo"+i));
 
 function createEarth(){
+
  const group=new THREE.Group();
+
  group.position.set(0,0,0);
+
  const tex=makePlanetTexture("#174e9b","#43a76d",41);
+
  const globe=new THREE.Mesh(new THREE.SphereGeometry(7,64,64),
+
   new THREE.MeshStandardMaterial({map:tex,roughness:.9}));
+
  group.add(globe);
+
  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(7.35,48,48),
+
   new THREE.MeshBasicMaterial({color:0x4caaff,transparent:true,opacity:.2,side:THREE.BackSide}));
+
  group.add(atmosphere);
+
  addGlow(group,"rgba(65,140,255,.8)",25,.7);
+
  group.visible=false;
+
  register(group,{id:"earth",name:"La Tierra",kind:"DESTINO FINAL",
+
  description:"Nuestro hogar. Un pequeño mundo azul lleno de océanos, vida, recuerdos y personas que hacen que el universo tenga sentido. Este destino se desbloquea al completar toda la expedición."});
+
  earth=group;
+
  animated.push({type:"planet",obj:globe,atmosphere});
+
 }
+
 createEarth();
 
 function unlockEarth(){
+
  if(earthUnlocked)return;
+
  earthUnlocked=true;
+
  earth.visible=true;
+
  const overlay=document.createElement("div");
+
  overlay.style.cssText="position:fixed;inset:0;background:radial-gradient(circle,#183b78dd,#02030aee);z-index:8;display:grid;place-items:center;text-align:center;padding:30px;opacity:0;transition:opacity 2s";
+
  overlay.innerHTML='<div><div style="letter-spacing:5px;font-size:10px;color:#b8d5ff">EXPEDICIÓN COMPLETADA</div><h1 style="font-weight:300;letter-spacing:4px">UN ÚLTIMO MUNDO</h1><p style="color:#d0defc;font-size:13px;line-height:2">Hay un lugar que no se parece a ningún otro.<br>Un lugar al que siempre vale la pena volver.</p><button id="earthGo">DESCUBRIR LA TIERRA</button></div>';
+
  document.body.appendChild(overlay);
+
  requestAnimationFrame(()=>overlay.style.opacity="1");
+
  overlay.querySelector("#earthGo").onclick=()=>{
+
   overlay.style.opacity="0";
+
   setTimeout(()=>overlay.remove(),1000);
+
   showPanel(earth);
+
  };
+
 }
 
 function showPanel(obj){
+
  selected=obj;
+
  const d=obj.userData;
+
  document.getElementById("kind").textContent=d.kind;
+
  document.getElementById("name").textContent=d.name;
+
  document.getElementById("description").textContent=d.description;
+
  document.getElementById("panel").style.display="block";
+
 }
+
 function hidePanel(){
+
  document.getElementById("panel").style.display="none";
+
  selected=null;
+
 }
+
 document.getElementById("close").onclick=hidePanel;
 
 document.getElementById("approach").onclick=()=>{
+
  if(!selected)return;
+
  targetPosition=selected.position.clone().add(new THREE.Vector3(0,2,selected===earth?19:14));
+
  targetLook=selected.position.clone();
+
  moving=true;
+
  hidePanel();
+
 };
 
 function unlockDiscovery(obj){
+
  const id=obj.userData.id;
+
  if(id==="earth"&&!earthUnlocked)return;
+
  if(!discovered.has(id)){
+
   discovered.add(id);
+
   saveProgress();
+
  }
+
  showPanel(obj);
+
 }
 
 renderer.domElement.addEventListener("pointerup",e=>{
+
  if(moving)return;
+
  const rect=renderer.domElement.getBoundingClientRect();
+
  pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
+
  pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
+
  raycaster.setFromCamera(pointer,camera);
+
  const hits=raycaster.intersectObjects(objects,true);
+
  if(!hits.length)return;
+
  let obj=hits[0].object;
+
  while(obj&&!obj.userData.id)obj=obj.parent;
+
  if(obj)unlockDiscovery(obj);
+
 });
 
 document.getElementById("reset").onclick=()=>{
+
  moving=false;
+
  controls.target.set(0,0,0);
+
  camera.position.set(0,8,105);
+
  hidePanel();
+
 };
 
 document.getElementById("start").onclick=()=>{
+
  const intro=document.getElementById("intro");
+
  intro.style.opacity="0";
+
  setTimeout(()=>intro.remove(),1300);
+
 };
 
 function animate(){
+
  requestAnimationFrame(animate);
+
  const t=clock.getElapsedTime();
 
  for(const a of animated){
+
   if(a.type==="galaxy")a.obj.rotation.z+=.0005;
+
   if(a.type==="cloud"){
+
    a.obj.position.x=a.base.x+Math.sin(t*.3+a.phase)*.5;
+
    a.obj.position.y=a.base.y+Math.cos(t*.25+a.phase)*.35;
+
    a.obj.material.opacity=.16+Math.sin(t*.8+a.phase)*.09;
+
   }
+
   if(a.type==="star"){
+
    const pulse=1+Math.sin(t*2+a.phase)*.045;
+
    a.obj.scale.setScalar(pulse);
+
    a.flare.rotation.z+=.003;
+
   }
+
   if(a.type==="blackhole"){
+
    a.obj.rotation.z+=.009;
+
    a.ring.rotation.z-=.003;
+
   }
+
   if(a.type==="supernova"){
+
    a.obj.scale.setScalar(1+Math.sin(t*.65)*.07);
+
    a.ring.rotation.y+=.003;
+
   }
+
   if(a.type==="pulsar"){
+
    a.obj.rotation.y+=.025;
+
    a.beam1.material.opacity=.16+Math.sin(t*5)*.1;
+
    a.beam2.material.opacity=a.beam1.material.opacity;
+
   }
+
   if(a.type==="comet"){
+
    a.obj.rotation.y+=.006;
+
    a.obj.position.y+=Math.sin(t*.35)*.002;
+
   }
+
   if(a.type==="cluster")a.obj.rotation.y+=.00015;
+
   if(a.type==="planet"){
+
    a.obj.rotation.y+=.0018;
+
    a.atmosphere.rotation.y-=.0006;
+
   }
+
  }
 
  if(moving&&targetPosition&&targetLook){
+
   camera.position.lerp(targetPosition,.045);
+
   controls.target.lerp(targetLook,.045);
+
   if(camera.position.distanceTo(targetPosition)<.18){
+
    camera.position.copy(targetPosition);
+
    controls.target.copy(targetLook);
+
    moving=false;
+
   }
+
  }
+
  controls.update();
+
  renderer.render(scene,camera);
+
 }
 
 animate();
+
 updateProgress();
+
 loading.style.display="none";
 
 addEventListener("resize",()=>{
+
  camera.aspect=innerWidth/innerHeight;
+
  camera.updateProjectionMatrix();
+
  renderer.setSize(innerWidth,innerHeight);
+
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+
 });
 
 } catch(err) {
+
  console.error(err);
+
  loading.style.display="none";
+
  const error=document.createElement("div");
+
  error.id="error";
+
  error.innerHTML='<div><h2>EL UNIVERSO NECESITA UN MOMENTO</h2><p>Ocurrió un error al preparar la expedición. Recarga la página e inténtalo de nuevo.</p><p style="font-size:10px;color:#8fa5e7">Si vuelve a ocurrir, envía una captura de este mensaje y de la consola si está disponible.</p></div>';
+
  document.body.appendChild(error);
+
 }
+
 </script>
+
 </body>
+
 </html>
