@@ -17,7 +17,7 @@ canvas{display:block;touch-action:none}
  position:fixed;inset:0;z-index:10;background:#03040c;
  display:flex;flex-direction:column;align-items:center;
  justify-content:center;text-align:center;
- transition:opacity 2s;pointer-events:none
+ transition:opacity 1.5s;pointer-events:none
 }
 #intro h1{
  font-size:clamp(25px,7vw,52px);letter-spacing:7px;
@@ -50,9 +50,8 @@ canvas{display:block;touch-action:none}
  position:absolute;left:50%;bottom:65px;
  transform:translateX(-50%);
  width:min(360px,88vw);padding:20px;
- background:rgba(7,11,27,.88);
- border:1px solid rgba(160,190,255,.22);
- backdrop-filter:blur(15px);
+ background:rgba(7,11,27,.94);
+ border:1px solid rgba(160,190,255,.25);
  display:none;pointer-events:auto;text-align:center
 }
 #panel h2{font-size:23px;font-weight:400;margin:0 0 8px}
@@ -123,14 +122,22 @@ const camera=new THREE.PerspectiveCamera(
 camera.position.set(0,35,115);
 
 const renderer=new THREE.WebGLRenderer({
- antialias:false,powerPreference:'high-performance'
+ antialias:false,
+ powerPreference:'default'
 });
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(1.25);
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.2;
 document.body.appendChild(renderer.domElement);
+
+let contextLost=false;
+renderer.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ contextLost=true;
+});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{
+ contextLost=false;
+});
 
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;
@@ -143,27 +150,29 @@ controls.zoomSpeed=1.15;
 controls.zoomToCursor=true;
 controls.screenSpacePanning=true;
 
-scene.add(new THREE.AmbientLight(0x8291bd,.95));
+scene.add(new THREE.AmbientLight(0x8291bd,1.05));
 
 const sunLight=new THREE.PointLight(0xffffff,240,1000);
 sunLight.position.set(0,40,40);
 scene.add(sunLight);
 
 
-/* TEXTURAS PROCEDURALES */
+/* TEXTURAS PROCEDURALES OPTIMIZADAS PARA iOS */
 
 function makeGlowTexture(){
  const c=document.createElement('canvas');
- c.width=c.height=128;
+ c.width=c.height=64;
  const ctx=c.getContext('2d');
- const g=ctx.createRadialGradient(64,64,0,64,64,64);
+ const g=ctx.createRadialGradient(32,32,0,32,32,32);
  g.addColorStop(0,'rgba(255,255,255,1)');
  g.addColorStop(.12,'rgba(255,255,255,.85)');
  g.addColorStop(.35,'rgba(255,255,255,.2)');
  g.addColorStop(1,'rgba(255,255,255,0)');
  ctx.fillStyle=g;
- ctx.fillRect(0,0,128,128);
- return new THREE.CanvasTexture(c);
+ ctx.fillRect(0,0,64,64);
+ const tex=new THREE.CanvasTexture(c);
+ tex.needsUpdate=true;
+ return tex;
 }
 
 const glow=makeGlowTexture();
@@ -187,16 +196,17 @@ function noise(x,y){
 }
 
 function createPlanetTexture(hex,style,seed){
+ const W=512,H=256;
  const canvas=document.createElement('canvas');
- canvas.width=1024;
- canvas.height=512;
+ canvas.width=W;
+ canvas.height=H;
  const ctx=canvas.getContext('2d');
- const image=ctx.createImageData(1024,512);
+ const image=ctx.createImageData(W,H);
  const base=new THREE.Color(hex);
 
- for(let y=0;y<512;y++){
-  for(let x=0;x<1024;x++){
-   const u=x/1024,v=y/512;
+ for(let y=0;y<H;y++){
+  for(let x=0;x<W;x++){
+   const u=x/W,v=y/H;
    const n1=noise(u*22+seed,v*12+seed);
    const n2=noise(u*65+seed*2,v*38+seed);
    const n3=noise(u*150+seed,v*90+seed*3);
@@ -214,7 +224,7 @@ function createPlanetTexture(hex,style,seed){
    }
 
    const shade=THREE.MathUtils.clamp(.58+value*.85,.25,1.35);
-   const i=(y*1024+x)*4;
+   const i=(y*W+x)*4;
    image.data[i]=Math.min(255,base.r*255*shade);
    image.data[i+1]=Math.min(255,base.g*255*shade);
    image.data[i+2]=Math.min(255,base.b*255*shade);
@@ -224,10 +234,10 @@ function createPlanetTexture(hex,style,seed){
  ctx.putImageData(image,0,0);
 
  if(style==='rocky'||style==='lava'){
-  for(let i=0;i<1700;i++){
-   const x=Math.random()*1024;
-   const y=Math.random()*512;
-   const r=Math.random()*3+.5;
+  for(let i=0;i<700;i++){
+   const x=Math.random()*W;
+   const y=Math.random()*H;
+   const r=Math.random()*2+.4;
    ctx.beginPath();
    ctx.arc(x,y,r,0,Math.PI*2);
    ctx.fillStyle=Math.random()>.5?
@@ -237,11 +247,11 @@ function createPlanetTexture(hex,style,seed){
  }
 
  if(style==='gas'){
-  for(let i=0;i<650;i++){
-   const x=Math.random()*1024;
-   const y=Math.random()*512;
-   const w=Math.random()*70+10;
-   const h=Math.random()*4+1;
+  for(let i=0;i<300;i++){
+   const x=Math.random()*W;
+   const y=Math.random()*H;
+   const w=Math.random()*35+6;
+   const h=Math.random()*2.5+.8;
    ctx.beginPath();
    ctx.ellipse(x,y,w,h,0,0,Math.PI*2);
    ctx.fillStyle=`rgba(255,255,255,${Math.random()*.09})`;
@@ -251,20 +261,19 @@ function createPlanetTexture(hex,style,seed){
 
  const texture=new THREE.CanvasTexture(canvas);
  texture.colorSpace=THREE.SRGBColorSpace;
- texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
  return texture;
 }
 
-function createCloudTexture(seed){
+function createCloudTexture(){
  const canvas=document.createElement('canvas');
- canvas.width=512;
- canvas.height=256;
+ canvas.width=256;
+ canvas.height=128;
  const ctx=canvas.getContext('2d');
- for(let i=0;i<1800;i++){
-  const x=Math.random()*512;
-  const y=Math.random()*256;
-  const w=Math.random()*35+5;
-  const h=Math.random()*5+1;
+ for(let i=0;i<700;i++){
+  const x=Math.random()*256;
+  const y=Math.random()*128;
+  const w=Math.random()*18+3;
+  const h=Math.random()*3+.6;
   ctx.beginPath();
   ctx.ellipse(x,y,w,h,Math.random()*.3,0,Math.PI*2);
   ctx.fillStyle=`rgba(255,255,255,${Math.random()*.13})`;
@@ -275,12 +284,14 @@ function createCloudTexture(seed){
  return texture;
 }
 
+const sharedCloudTexture=createCloudTexture();
+
 
 /* ESTRELLAS DE FONDO */
 
 function starField(){
  const positions=[],colors=[];
- for(let i=0;i<8500;i++){
+ for(let i=0;i<4500;i++){
   const r=THREE.MathUtils.randFloat(140,1200);
   const theta=Math.random()*Math.PI*2;
   const phi=Math.acos(THREE.MathUtils.randFloatSpread(2));
@@ -298,7 +309,7 @@ function starField(){
  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  const mat=new THREE.PointsMaterial({
-  size:.9,map:glow,transparent:true,opacity:.9,
+  size:1.1,map:glow,transparent:true,opacity:.9,
   vertexColors:true,depthWrite:false,
   blending:THREE.AdditiveBlending,sizeAttenuation:true
  });
@@ -320,7 +331,7 @@ function createGalaxy(name,x,y,z,color,arms=3){
  const positions=[],colors=[];
  const base=new THREE.Color(color);
 
- for(let i=0;i<6200;i++){
+ for(let i=0;i<3200;i++){
   const arm=i%arms;
   const radius=Math.pow(Math.random(),.65)*17;
   const angle=arm*Math.PI*2/arms+radius*.32+
@@ -342,7 +353,7 @@ function createGalaxy(name,x,y,z,color,arms=3){
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 
  const mat=new THREE.PointsMaterial({
-  size:.48,map:glow,transparent:true,opacity:.95,
+  size:.62,map:glow,transparent:true,opacity:.95,
   vertexColors:true,depthWrite:false,
   blending:THREE.AdditiveBlending,sizeAttenuation:true
  });
@@ -382,7 +393,7 @@ function createNebula(name,x,y,z,color,scale,seed){
 
  for(let layer=0;layer<3;layer++){
   const positions=[],colors=[];
-  const count=1500;
+  const count=750;
   for(let i=0;i<count;i++){
    const a=Math.random()*Math.PI*2;
    const r=Math.pow(Math.random(),.7);
@@ -403,20 +414,20 @@ function createNebula(name,x,y,z,color,scale,seed){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   const mat=new THREE.PointsMaterial({
-   size:layer===0?1.8:layer===1?1.1:.65,
+   size:layer===0?2.3:layer===1?1.4:.85,
    map:glow,transparent:true,
-   opacity:layer===0?.19:layer===1?.12:.09,
+   opacity:layer===0?.22:layer===1?.14:.1,
    vertexColors:true,depthWrite:false,
    blending:THREE.AdditiveBlending,sizeAttenuation:true
   });
   group.add(new THREE.Points(geo,mat));
  }
 
- for(let i=0;i<8;i++){
+ for(let i=0;i<6;i++){
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({
    map:glow,
    color:base.clone().lerp(new THREE.Color(0xffffff),Math.random()*.35),
-   transparent:true,opacity:.045+Math.random()*.045,
+   transparent:true,opacity:.05+Math.random()*.045,
    blending:THREE.AdditiveBlending,depthWrite:false
   }));
   sprite.position.set(
@@ -467,9 +478,9 @@ const planetData=[
  ['Proxima Centauri b','Un planeta cercano a nuestro sistema solar, alrededor de una enana roja.',0x9a7559,-45,-35,110,2.2,'rocky']
 ];
 
-const sharedSphere=new THREE.SphereGeometry(1,48,36);
-const sharedAtmo=new THREE.SphereGeometry(1.045,32,24);
-const sharedClouds=new THREE.SphereGeometry(1.012,32,24);
+const sharedSphere=new THREE.SphereGeometry(1,36,28);
+const sharedAtmo=new THREE.SphereGeometry(1.045,24,18);
+const sharedClouds=new THREE.SphereGeometry(1.012,24,18);
 
 function addPlanet(data,index){
  const [name,description,color,x,y,z,radius,style]=data;
@@ -498,11 +509,10 @@ function addPlanet(data,index){
  group.add(atmosphere);
 
  if(style==='gas'||style==='ice'){
-  const cloudTexture=createCloudTexture(index);
   const clouds=new THREE.Mesh(
    sharedClouds,
    new THREE.MeshStandardMaterial({
-    map:cloudTexture,transparent:true,opacity:.2,
+    map:sharedCloudTexture,transparent:true,opacity:.2,
     roughness:1,depthWrite:false
    })
   );
@@ -541,7 +551,7 @@ earth.scale.setScalar(5);
 earthGroup.add(earth);
 
 const earthAtmosphere=new THREE.Mesh(
- new THREE.SphereGeometry(1.09,32,24),
+ new THREE.SphereGeometry(1.09,24,18),
  new THREE.MeshBasicMaterial({
   color:0x55aaff,transparent:true,
   opacity:.2,side:THREE.BackSide
@@ -564,7 +574,7 @@ const blackHole=new THREE.Group();
 blackHole.position.set(0,20,-95);
 
 const hole=new THREE.Mesh(
- new THREE.SphereGeometry(5,40,32),
+ new THREE.SphereGeometry(5,32,24),
  new THREE.MeshBasicMaterial({color:0x000000})
 );
 blackHole.add(hole);
@@ -583,7 +593,7 @@ diskGroup.rotation.z=.12;
 blackHole.add(diskGroup);
 
 const diskPositions=[],diskColors=[];
-const diskCount=9500;
+const diskCount=4800;
 
 for(let i=0;i<diskCount;i++){
  const angle=Math.random()*Math.PI*2;
@@ -607,44 +617,4 @@ diskGeo.setAttribute('position',new THREE.Float32BufferAttribute(diskPositions,3
 diskGeo.setAttribute('color',new THREE.Float32BufferAttribute(diskColors,3));
 
 const diskMat=new THREE.PointsMaterial({
- size:.85,map:glow,transparent:true,opacity:.78,
- vertexColors:true,depthWrite:false,
- blending:THREE.AdditiveBlending,sizeAttenuation:true
-});
-const diskParticles=new THREE.Points(diskGeo,diskMat);
-diskGroup.add(diskParticles);
-
-const innerPositions=[];
-for(let i=0;i<1500;i++){
- const a=Math.random()*Math.PI*2;
- const r=5.4+Math.random()*4;
- innerPositions.push(
-  Math.cos(a)*r,
-  (Math.random()-.5)*.5,
-  Math.sin(a)*r*.8
- );
-}
-const innerGeo=new THREE.BufferGeometry();
-innerGeo.setAttribute('position',new THREE.Float32BufferAttribute(innerPositions,3));
-const innerDisk=new THREE.Points(innerGeo,new THREE.PointsMaterial({
- color:0xffe0a3,size:.55,map:glow,transparent:true,
- opacity:.55,blending:THREE.AdditiveBlending,
- depthWrite:false
-}));
-diskGroup.add(innerDisk);
-
-blackHole.userData={info:{
- name:'Sagittarius A*',
- description:'El agujero negro supermasivo situado en el centro de nuestra galaxia, la Vía Láctea. Su gravedad extrema curva el espacio-tiempo y atrae el gas y el polvo de su entorno.'
-}};
-scene.add(blackHole);
-
-
-/* CUÁSAR: CHORROS DE PARTÍCULAS */
-
-const quasar=new THREE.Group();
-quasar.position.set(115,45,-145);
-
-const qCore=new THREE.Mesh(
- new THREE.SphereGeometry(3,32,24),
- new THREE.MeshBasicMaterial
+ size:1.05,map:glow,transparent:true,opacity
