@@ -1,0 +1,440 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080713">
+<title>THE MIKA EXPEDITION</title>
+<style>
+:root {
+  --bg:#080713;
+  --panel:rgba(17,15,35,.88);
+  --purple:#a78bfa;
+  --blue:#7dd3fc;
+  --white:#f4f0ff;
+  --muted:#a5a0bd;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--white);
+  font-family:system-ui,-apple-system,sans-serif;
+  overflow:hidden;
+}
+button {font:inherit;color:inherit;cursor:pointer}
+#app {height:100dvh;position:relative;overflow:hidden;background:
+radial-gradient(ellipse at 48% 45%,#242044 0%,#111027 38%,#080713 78%)}
+.stars,.stars:before,.stars:after {
+  position:absolute;inset:-100%;
+  content:"";pointer-events:none;
+  background-image:
+  radial-gradient(1px 1px at 20% 30%,#fff 99%,transparent),
+  radial-gradient(2px 2px at 70% 20%,#c4b5fd 99%,transparent),
+  radial-gradient(1px 1px at 80% 75%,#fff 99%,transparent),
+  radial-gradient(1px 1px at 40% 80%,#93c5fd 99%,transparent),
+  radial-gradient(2px 2px at 55% 50%,#fff 99%,transparent);
+  background-size:240px 240px;
+  opacity:.65;
+  animation:starDrift 100s linear infinite;
+}
+.stars:before {transform:translate(90px,120px);opacity:.5}
+.stars:after {transform:translate(-80px,-90px);opacity:.35}
+@keyframes starDrift {to{transform:translate(100px,70px)}}
+.nebula {
+  position:absolute;width:65vw;height:65vw;max-width:650px;max-height:650px;
+  border-radius:50%;filter:blur(65px);opacity:.16;pointer-events:none;
+}
+.n1 {background:#7c3aed;top:10%;left:10%}
+.n2 {background:#2563eb;bottom:-20%;right:-10%;opacity:.12}
+header {
+  position:absolute;z-index:5;top:0;left:0;right:0;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:18px 20px;
+  background:linear-gradient(#080713dd,transparent);
+}
+.brand {font-size:12px;letter-spacing:3px;font-weight:800}
+.brand span {display:block;font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:4px}
+.header-actions {display:flex;gap:8px}
+.small-btn,.control-btn {
+  border:1px solid #ffffff24;background:#ffffff0c;
+  border-radius:30px;padding:9px 13px;font-size:11px;
+  backdrop-filter:blur(12px);
+}
+.small-btn:active,.control-btn:active {background:#a78bfa44}
+#mapViewport {
+  position:absolute;inset:65px 0 75px;overflow:hidden;
+  touch-action:none;cursor:grab;
+}
+#mapViewport.dragging {cursor:grabbing}
+#universe {
+  position:absolute;width:1100px;height:850px;
+  left:50%;top:50%;
+  transform:translate(-50%,-50%) scale(1);
+  transform-origin:center;
+  transition:transform .5s cubic-bezier(.2,.8,.2,1);
+}
+#universe.dragging {transition:none}
+.orbit {
+  position:absolute;left:50%;top:50%;
+  border:1px solid #b6a5ff16;border-radius:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.orbit.one {width:420px;height:300px}
+.orbit.two {width:720px;height:540px}
+.orbit.three {width:1000px;height:760px}
+.galaxy {
+  position:absolute;left:50%;top:50%;width:260px;height:260px;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(circle,#fff8 0%,#c4b5fd66 8%,#7c3aed33 30%,transparent 70%);
+  box-shadow:0 0 90px #8b5cf655;
+  pointer-events:none;
+}
+.object {
+  position:absolute;transform:translate(-50%,-50%);
+  border:0;background:transparent;padding:8px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  min-width:65px;z-index:2;
+}
+.object .orb {
+  display:block;width:var(--size,22px);height:var(--size,22px);
+  border-radius:50%;
+  background:var(--planet,linear-gradient(135deg,#c4b5fd,#4c1d95));
+  box-shadow:0 0 18px var(--glow,#8b5cf6aa),inset -6px -5px 10px #0008;
+  transition:transform .3s,box-shadow .3s;
+}
+.object:active .orb,.object.selected .orb {
+  transform:scale(1.5);
+  box-shadow:0 0 35px var(--glow,#a78bfa);
+}
+.object .name {
+  font-size:10px;color:#e9e4ff;
+  text-shadow:0 2px 8px #000;white-space:nowrap;
+}
+.object .kind {font-size:8px;color:#aaa3c8;letter-spacing:1px}
+.object.locked {opacity:.4}
+.object.locked .orb {filter:grayscale(1)}
+.object.special .orb {width:34px;height:34px;box-shadow:0 0 30px #60a5fa99}
+.object.special .name {color:#bfdbfe}
+#zoomControls {
+  position:absolute;right:16px;bottom:18px;
+  display:flex;flex-direction:column;gap:8px;z-index:4;
+}
+.control-btn {width:42px;height:42px;padding:0;font-size:20px}
+#infoPanel {
+  position:absolute;z-index:6;right:18px;top:90px;
+  width:min(310px,calc(100vw - 36px));
+  max-height:calc(100dvh - 190px);overflow:auto;
+  padding:20px;border:1px solid #b9a7ff33;
+  border-radius:20px;background:var(--panel);
+  backdrop-filter:blur(20px);
+  box-shadow:0 15px 60px #0008;
+  display:none;
+}
+#infoPanel.open {display:block;animation:appear .35s ease}
+@keyframes appear {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.close {float:right;border:0;background:transparent;color:#bcb4d8;font-size:22px}
+.eyebrow {font-size:9px;letter-spacing:2px;color:var(--purple);text-transform:uppercase}
+#infoTitle {font-size:25px;margin:9px 0 5px}
+#infoSubtitle {font-size:11px;color:var(--muted);margin-bottom:16px}
+#infoDescription {font-size:13px;line-height:1.7;color:#ded9ed}
+.fact {
+  margin-top:14px;padding:12px;border-radius:12px;
+  background:#ffffff09;border:1px solid #ffffff12;
+  font-size:11px;color:#c9c2df;line-height:1.6;
+}
+.action {
+  margin-top:16px;width:100%;border:1px solid #a78bfa66;
+  background:linear-gradient(110deg,#7c3aed55,#2563eb44);
+  border-radius:12px;padding:12px;font-size:12px;
+}
+#bottomBar {
+  position:absolute;z-index:5;bottom:0;left:0;right:0;
+  min-height:65px;padding:12px 18px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:linear-gradient(transparent,#080713 35%);
+}
+.progress {font-size:10px;color:var(--muted)}
+.progress strong {color:#fff;font-size:15px;display:block;margin-bottom:3px}
+#intro {
+  position:absolute;z-index:10;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:28px;
+  background:radial-gradient(ellipse at center,#29204e 0%,#100d23 45%,#080713 100%);
+  transition:opacity .8s,visibility .8s;
+}
+#intro.hidden {opacity:0;visibility:hidden;pointer-events:none}
+.intro-content {max-width:430px}
+.intro-symbol {font-size:42px;margin-bottom:22px;filter:drop-shadow(0 0 25px #a78bfa)}
+.intro-title {font-size:clamp(27px,7vw,42px);letter-spacing:3px;line-height:1.2}
+.intro-sub {font-size:12px;line-height:1.8;color:#c3badb;margin:18px auto 25px;max-width:310px}
+.start {
+  border:1px solid #c4b5fd88;background:#a78bfa1c;
+  border-radius:30px;padding:14px 25px;letter-spacing:2px;font-size:11px;
+}
+.hint {font-size:9px;color:#8d86a8;margin-top:18px}
+#toast {
+  position:absolute;z-index:12;bottom:85px;left:50%;
+  transform:translateX(-50%);padding:10px 16px;
+  background:#211b39;border:1px solid #a78bfa55;
+  border-radius:20px;font-size:11px;display:none;
+  white-space:nowrap;
+}
+@media(max-width:600px) {
+  header {padding:14px}
+  .brand {font-size:10px}
+  #infoPanel {top:auto;bottom:76px;right:10px;left:10px;width:auto;max-height:48dvh}
+  #mapViewport {inset:60px 0 70px}
+  #universe {transform-origin:center}
+  #bottomBar {padding:10px 14px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="stars"></div>
+  <div class="nebula n1"></div>
+  <div class="nebula n2"></div>
+
+  <header>
+    <div class="brand">THE MIKA EXPEDITION
+      <span>AN INTERACTIVE COSMIC JOURNEY</span>
+    </div>
+    <div class="header-actions">
+      <button class="small-btn" id="soundBtn">♫ SOUND OFF</button>
+      <button class="small-btn" id="homeBtn">⌂ HOME</button>
+    </div>
+  </header>
+
+  <main id="mapViewport">
+    <div id="universe">
+      <div class="orbit one"></div>
+      <div class="orbit two"></div>
+      <div class="orbit three"></div>
+      <div class="galaxy"></div>
+    </div>
+  </main>
+
+  <div id="zoomControls">
+    <button class="control-btn" id="zoomIn">+</button>
+    <button class="control-btn" id="zoomOut">−</button>
+    <button class="control-btn" id="resetView">⌖</button>
+  </div>
+
+  <section id="infoPanel">
+    <button class="close" id="closeInfo">×</button>
+    <div class="eyebrow" id="infoKind">DISCOVERY</div>
+    <h2 id="infoTitle">Unknown world</h2>
+    <div id="infoSubtitle"></div>
+    <p id="infoDescription"></p>
+    <div class="fact" id="infoFact"></div>
+    <button class="action" id="discoverBtn">MARK AS DISCOVERED ✦</button>
+  </section>
+
+  <div id="bottomBar">
+    <div class="progress"><strong id="count">0 / 15</strong>EXOPLANETS DISCOVERED</div>
+    <div class="progress" id="status">EXPEDITION READY</div>
+  </div>
+
+  <section id="intro">
+    <div class="intro-content">
+      <div class="intro-symbol">✧</div>
+      <div class="eyebrow">A PERSONAL COSMIC JOURNEY</div>
+      <h1 class="intro-title">THE MIKA<br>EXPEDITION</h1>
+      <p class="intro-sub">A universe designed by someone who loves you.</p>
+      <button class="start" id="startBtn">BEGIN EXPEDITION&nbsp; →</button>
+      <div class="hint">15 WORLDS · INFINITE CURIOSITY · ONE HOME</div>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+const planets = [
+ {name:"Proxima Centauri b",star:"Proxima Centauri",kind:"TERRESTRIAL EXOPLANET",x:13,y:25,color:"linear-gradient(135deg,#fca5a5,#7f1d1d)",desc:"A planet orbiting Proxima Centauri, the closest known star to our Sun. Its proximity makes it one of the most intriguing nearby worlds.",fact:"Located about 4.2 light-years away. Its atmosphere and surface conditions remain unknown."},
+ {name:"TRAPPIST-1 e",star:"TRAPPIST-1",kind:"TERRESTRIAL EXOPLANET",x:26,y:15,color:"linear-gradient(135deg,#fcd34d,#92400e)",desc:"One of seven known planets orbiting the small star TRAPPIST-1. It is a fascinating target in the search for potentially temperate worlds.",fact:"About 40 light-years away. Being in the habitable zone does not prove that it has life."},
+ {name:"TRAPPIST-1 f",star:"TRAPPIST-1",kind:"TERRESTRIAL EXOPLANET",x:37,y:29,color:"linear-gradient(135deg,#93c5fd,#1e3a8a)",desc:"A distant member of the remarkable TRAPPIST-1 planetary family. Scientists study this system to understand how rocky planets form and evolve.",fact:"Roughly 40 light-years away. Its atmosphere has not been confirmed."},
+ {name:"TRAPPIST-1 g",star:"TRAPPIST-1",kind:"TERRESTRIAL EXOPLANET",x:24,y:48,color:"linear-gradient(135deg,#a5f3fc,#155e75)",desc:"Another world in the TRAPPIST-1 system, orbiting an ultracool dwarf star with several known planets.",fact:"Part of a seven-planet system about 40 light-years from Earth."},
+ {name:"Kepler-186 f",star:"Kepler-186",kind:"TERRESTRIAL EXOPLANET",x:49,y:12,color:"linear-gradient(135deg,#fdba74,#9a3412)",desc:"A famous Earth-size exoplanet discovered by the Kepler space telescope. It was the first validated Earth-size planet found in the habitable zone of another star.",fact:"About 500 light-years away. Its actual surface conditions are not known."},
+ {name:"Kepler-22 b",star:"Kepler-22",kind:"EXOPLANET",x:64,y:25,color:"linear-gradient(135deg,#67e8f9,#164e63)",desc:"A planet orbiting within the habitable zone of its star. Its size suggests it may be unlike Earth, and its composition is still uncertain.",fact:"About 600 light-years away. It may be a water-rich world, but that is not confirmed."},
+ {name:"55 Cancri e",star:"55 Cancri",kind:"SUPER-EARTH",x:78,y:15,color:"linear-gradient(135deg,#fb7185,#9f1239)",desc:"An extremely hot super-Earth orbiting very close to its star. Its surface may be covered by a global ocean of molten rock.",fact:"About 41 light-years away. It completes an orbit in less than one Earth day."},
+ {name:"HD 209458 b",star:"HD 209458",kind:"HOT JUPITER",x:87,y:38,color:"linear-gradient(135deg,#f9a8d4,#831843)",desc:"A landmark exoplanet known for being the first transiting planet whose atmosphere was studied in detail.",fact:"About 150 light-years away. Its atmosphere is escaping into space."},
+ {name:"WASP-39 b",star:"WASP-39",kind:"HOT SATURN",x:74,y:57,color:"linear-gradient(135deg,#fcd9a5,#a16207)",desc:"A bloated gas giant whose atmosphere has been examined by the James Webb Space Telescope, revealing important clues about its chemistry.",fact:"About 700 light-years away. Water vapour, carbon dioxide and other atmospheric molecules have been detected."},
+ {name:"K2-18 b",star:"K2-18",kind:"SUB-NEPTUNE",x:56,y:70,color:"linear-gradient(135deg,#86efac,#166534)",desc:"A planet that has attracted attention because of observations of its atmosphere. Its true nature and potential habitability are still under investigation.",fact:"About 120 light-years away. Atmospheric observations do not establish the presence of life."},
+ {name:"LHS 1140 b",star:"LHS 1140",kind:"SUPER-EARTH",x:37,y:78,color:"linear-gradient(135deg,#c4b5fd,#4338ca)",desc:"A dense planet orbiting a nearby red dwarf. It is an important target for future studies of rocky planets and their atmospheres.",fact:"About 48 light-years away. Its atmosphere and surface remain subjects of research."},
+ {name:"TOI-700 d",star:"TOI-700",kind:"TERRESTRIAL EXOPLANET",x:17,y:68,color:"linear-gradient(135deg,#7dd3fc,#075985)",desc:"An Earth-size planet orbiting in the habitable zone of a relatively cool star. It is a key target for comparative planet science.",fact:"About 100 light-years away. Its climate and atmosphere are not yet known."},
+ {name:"TOI-700 e",star:"TOI-700",kind:"TERRESTRIAL EXOPLANET",x:10,y:47,color:"linear-gradient(135deg,#fde68a,#a16207)",desc:"A second Earth-size world in the TOI-700 system, located near the inner edge of its star's habitable zone.",fact:"About 100 light-years away. Its discovery added another intriguing world to the system."},
+ {name:"Kepler-16 b",star:"Kepler-16",kind:"CIRCUMBINARY PLANET",x:43,y:49,color:"linear-gradient(135deg,#d1d5db,#475569)",desc:"A planet that orbits two stars. Its discovery showed that planets can exist in systems with a double-star sunset.",fact:"About 245 light-years away. It is a gas giant, not an Earth-like world."},
+ {name:"PSR B1257+12 c",star:"PSR B1257+12",kind:"PULSAR PLANET",x:61,y:43,color:"linear-gradient(135deg,#e9d5ff,#6b21a8)",desc:"A planet orbiting a pulsar, the rapidly rotating remnant of a massive star. It belongs to one of the first confirmed exoplanet systems.",fact:"About 2,300 light-years away. Its system is an extraordinary example of planets around stellar remnants."}
+];
+
+const special = [
+ {name:"Orion Nebula",kind:"STELLAR NURSERY",x:32,y:58,color:"linear-gradient(135deg,#f0abfc,#6b21a8)",desc:"A vast cloud of gas and dust where new stars are being born. The Orion Nebula is one of the closest regions of massive star formation.",fact:"Located about 1,300 light-years away in the constellation Orion."},
+ {name:"Crab Nebula",kind:"SUPERNOVA REMNANT",x:69,y:80,color:"linear-gradient(135deg,#fb7185,#7f1d1d)",desc:"The expanding remains of a star that exploded. At its centre lies a rapidly spinning neutron star called a pulsar.",fact:"Located about 6,500 light-years away."},
+ {name:"Sagittarius A*",kind:"SUPERMASSIVE BLACK HOLE",x:89,y:65,color:"linear-gradient(135deg,#c4b5fd,#312e81)",desc:"The supermassive black hole at the centre of our Milky Way galaxy. It is surrounded by stars and hot gas under the pull of its immense gravity.",fact:"About 26,000 light-years from Earth."}
+];
+
+const universe=document.getElementById("universe");
+const panel=document.getElementById("infoPanel");
+const viewport=document.getElementById("mapViewport");
+let selected=null;
+let discovered=new Set();
+let scale=1,offsetX=0,offsetY=0;
+let dragging=false,startX=0,startY=0,originX=0,originY=0;
+let audioContext=null,oscillators=[],soundOn=false;
+
+function makeObject(item,index,isSpecial=false){
+ const el=document.createElement("button");
+ el.className="object"+(isSpecial?" special":"");
+ el.style.left=item.x+"%";
+ el.style.top=item.y+"%";
+ el.style.setProperty("--planet",item.color);
+ el.style.setProperty("--glow",isSpecial?"#c084fc99":"#8b5cf688");
+ el.style.setProperty("--size",isSpecial?"29px":(17+(index%4)*4)+"px");
+ el.innerHTML='<span class="orb"></span><span class="name">'+item.name+'</span><span class="kind">'+item.kind+'</span>';
+ el.addEventListener("pointerdown",e=>e.stopPropagation());
+ el.addEventListener("click",e=>{
+  e.stopPropagation();
+  openObject(item,isSpecial);
+ });
+ universe.appendChild(el);
+}
+planets.forEach((p,i)=>makeObject(p,i));
+special.forEach((p,i)=>makeObject(p,i,true));
+
+const earth={
+ name:"EARTH",kind:"THE FINAL DESTINATION",
+ desc:"After travelling through distant worlds, strange stars and the deepest corners of space, the expedition arrives here. Our home. The place where your story continues, and where someone is very lucky to share this little universe with you.",
+ fact:"Third planet from the Sun. The only world currently known to support life."
+};
+const earthEl=document.createElement("button");
+earthEl.className="object special locked";
+earthEl.style.left="50%";earthEl.style.top="50%";
+earthEl.style.setProperty("--planet","radial-gradient(circle at 30% 30%,#fff,#60a5fa 28%,#1d4ed8 65%,#064e3b)");
+earthEl.innerHTML='<span class="orb"></span><span class="name">EARTH · HOME</span><span class="kind">FINAL DESTINATION</span>';
+earthEl.addEventListener("pointerdown",e=>e.stopPropagation());
+earthEl.addEventListener("click",e=>{
+ e.stopPropagation();
+ if(discovered.size<15){toast("Discover all 15 exoplanets to unlock HOME ✦");return;}
+ openObject(earth,true);
+});
+universe.appendChild(earthEl);
+
+function openObject(item,isSpecial){
+ selected=item;
+ document.getElementById("infoKind").textContent=item.kind;
+ document.getElementById("infoTitle").textContent=item.name;
+ document.getElementById("infoSubtitle").textContent=item.star?"ORBITING "+item.star.toUpperCase():"DEEP SPACE DISCOVERY";
+ document.getElementById("infoDescription").textContent=item.desc;
+ document.getElementById("infoFact").textContent=item.fact;
+ const btn=document.getElementById("discoverBtn");
+ btn.style.display="block";
+ if(item.name==="EARTH"){
+  btn.textContent="ENTER OUR HOME ✦";
+  btn.onclick=()=>{toast("The final destination is ready for its personal message.");};
+ } else if(planets.includes(item)){
+  btn.textContent=discovered.has(item.name)?"DISCOVERED ✓":"MARK AS DISCOVERED ✦";
+  btn.onclick=()=>discover(item);
+ } else {
+  btn.textContent="CLOSE DISCOVERY";
+  btn.onclick=()=>panel.classList.remove("open");
+ }
+ panel.classList.add("open");
+ document.querySelectorAll(".object").forEach(el=>el.classList.remove("selected"));
+ const target=[...universe.querySelectorAll(".object")].find(el=>el.querySelector(".name")?.textContent===item.name);
+ if(target)target.classList.add("selected");
+ if(!isSpecial)zoomToward(item.x,item.y);
+}
+function discover(item){
+ discovered.add(item.name);
+ updateProgress();
+ document.getElementById("discoverBtn").textContent="DISCOVERED ✓";
+ toast("Discovery recorded: "+item.name);
+ if(discovered.size===15){
+  earthEl.classList.remove("locked");
+  earthEl.style.opacity="1";
+  document.getElementById("status").textContent="HOME IS WAITING";
+  toast("All worlds discovered. Earth is now unlocked ✦");
+ }
+}
+function updateProgress(){
+ document.getElementById("count").textContent=discovered.size+" / 15";
+ document.getElementById("status").textContent=discovered.size===15?"HOME UNLOCKED":"EXPLORING THE UNKNOWN";
+}
+function toast(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;el.style.display="block";
+ clearTimeout(toast.timer);
+ toast.timer=setTimeout(()=>el.style.display="none",2600);
+}
+function applyTransform(){
+ universe.style.transform="translate(calc(-50% + "+offsetX+"px),calc(-50% + "+offsetY+"px)) scale("+scale+")";
+}
+function zoomToward(x,y){
+ const targetX=(x/100-.5)*1100;
+ const targetY=(y/100-.5)*850;
+ scale=Math.min(1.8,Math.max(scale,1.25));
+ offsetX=-targetX*(scale-1);
+ offsetY=-targetY*(scale-1);
+ applyTransform();
+}
+document.getElementById("zoomIn").onclick=()=>{scale=Math.min(2.5,scale+.2);applyTransform()};
+document.getElementById("zoomOut").onclick=()=>{scale=Math.max(.65,scale-.2);applyTransform()};
+document.getElementById("resetView").onclick=()=>{scale=1;offsetX=0;offsetY=0;applyTransform()};
+document.getElementById("homeBtn").onclick=()=>{scale=1;offsetX=0;offsetY=0;applyTransform();panel.classList.remove("open")};
+document.getElementById("closeInfo").onclick=()=>panel.classList.remove("open");
+document.getElementById("startBtn").onclick=()=>document.getElementById("intro").classList.add("hidden");
+
+viewport.addEventListener("pointerdown",e=>{
+ if(e.target.closest(".object"))return;
+ dragging=true;startX=e.clientX;startY=e.clientY;
+ originX=offsetX;originY=offsetY;
+ universe.classList.add("dragging");viewport.classList.add("dragging");
+ viewport.setPointerCapture(e.pointerId);
+});
+viewport.addEventListener("pointermove",e=>{
+ if(!dragging)return;
+ offsetX=originX+(e.clientX-startX);
+ offsetY=originY+(e.clientY-startY);
+ applyTransform();
+});
+function stopDrag(){dragging=false;universe.classList.remove("dragging");viewport.classList.remove("dragging")}
+viewport.addEventListener("pointerup",stopDrag);
+viewport.addEventListener("pointercancel",stopDrag);
+
+function toggleSound(){
+ if(soundOn){
+  oscillators.forEach(o=>{try{o.stop()}catch(e){}});
+  oscillators=[];soundOn=false;
+  document.getElementById("soundBtn").textContent="♫ SOUND OFF";
+  return;
+ }
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx){toast("Ambient sound is not supported in this browser.");return;}
+ audioContext=audioContext||new AudioCtx();
+ audioContext.resume();
+ const master=audioContext.createGain();
+ master.gain.value=.035;
+ master.connect(audioContext.destination);
+ [55,82.4,110].forEach((freq,i)=>{
+  const osc=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+  osc.type=i===1?"sine":"triangle";
+  osc.frequency.value=freq;
+  gain.gain.value=i===0?.45:.2;
+  osc.connect(gain);gain.connect(master);
+  osc.start();oscillators.push(osc);
+ });
+ soundOn=true;
+ document.getElementById("soundBtn").textContent="♫ SOUND ON";
+}
+document.getElementById("soundBtn").onclick=toggleSound;
+
+updateProgress();
+</script>
+</body>
+</html>
