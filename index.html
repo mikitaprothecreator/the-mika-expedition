@@ -128,7 +128,35 @@ function colorCSS(c){
  if(typeof c==="number")return "#"+c.toString(16).padStart(6,"0");
  return c;
 }
-function glowTexture(color,size=256){
+function makeGlow(color,size=256){
+
+  if(typeof color==="number"){
+    color="#"+color.toString(16).padStart(6,"0");
+  }
+
+  const c=document.createElement("canvas");
+  c.width=c.height=size;
+
+  const x=c.getContext("2d");
+
+  const g=x.createRadialGradient(
+    size/2,size/2,0,
+    size/2,size/2,size/2
+  );
+
+  g.addColorStop(0,color);
+  g.addColorStop(.18,color);
+  g.addColorStop(.48,"rgba(255,255,255,.12)");
+  g.addColorStop(1,"rgba(0,0,0,0)");
+
+  x.fillStyle=g;
+  x.fillRect(0,0,size,size);
+
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;
+
+  return t;
+}
  color=colorCSS(color);
  const c=document.createElement("canvas");
  c.width=c.height=size;
